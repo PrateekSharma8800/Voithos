@@ -1,0 +1,31 @@
+/* Tailwind's three layers: base styles, components, utilities */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Dark background for the whole app */
+body {
+  background-color: #070b14;
+  color: #e2e8f0;
+}
+
+/* Glowing orb on the landing page (the Jarvis touch) */
+.orb {
+  background: radial-gradient(circle at 35% 35%, #a5f3fc, #22d3ee 45%, #0e7490 75%, transparent 78%);
+  box-shadow:
+    0 0 60px 10px rgba(34, 211, 238, 0.35),
+    0 0 140px 40px rgba(34, 211, 238, 0.15);
+  animation: orb-pulse 3.5s ease-in-out infinite;
+}
+
+@keyframes orb-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
