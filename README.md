@@ -1,7 +1,7 @@
 # Voithos — Your Personal AI Assistant
 
 > **The name:** Voithos (βοηθός) is Greek for "assistant" or "helper".
-> The name was chosen by Prateek on 28 December 2026.
+
 
 Voithos is a Jarvis-style personal AI assistant that helps manage your
 day: you state a goal, it breaks the goal into small daily tasks,
