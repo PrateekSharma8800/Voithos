@@ -13,6 +13,7 @@ import { useAppData } from "@/lib/useAppData";
 
 const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/chat", label: "Chat" },
   { href: "/goals", label: "Goals" },
   { href: "/checkin", label: "Check-in" },
   { href: "/settings", label: "Settings" },
