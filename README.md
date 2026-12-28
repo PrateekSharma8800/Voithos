@@ -2,8 +2,7 @@
 
 > **The name:** Voithos (βοηθός) is Greek for "assistant" or "helper".
 
-
-Voithos is a Jarvis-style personal AI assistant that helps manage your
+Voithos is a personal AI assistant that helps manage your
 day: you state a goal, it breaks the goal into small daily tasks,
 tracks your progress every day, and reviews your day with you each
 evening.
@@ -32,16 +31,18 @@ pages will not need to be rewritten.
 
 What Phase 1 does:
 
-- **Landing page** with the product pitch and a glowing orb.
-- **Dashboard** — a greeting based on the time of day, today's tasks
-  with checkboxes, a progress ring, your streak, and active goals.
+- **Landing page** with the product pitch and an animated glowing orb (breathing core, orbiting HUD rings).
+- **Dashboard** — the assistant's orb presence, a greeting based on
+  the time of day, today's tasks with a celebration burst on tick,
+  an animated progress ring, a flickering streak flame, and active
+  goals with progress bars.
 - **Goals** — create a goal (title, deadline, minutes per day) and
   daily tasks are generated automatically, in three stages: basics,
   practice, and finish. The generator recognises coding, fitness,
   study, and language goals from keywords in the title.
 - **Evening check-in** — record your mood (1–5) and a note, and get
-  feedback on how the day went. One check-in per day; submitting
-  again updates it.
+  feedback on how the day went. The page re-themes around the mood
+  you pick. One check-in per day; submitting again updates it.
 - **Demo data** — one click on the dashboard loads a sample goal so
   you can see the app populated before creating your own.
 - **Settings — make it yours** — rename the assistant and set your
@@ -70,7 +71,9 @@ Limitations to know about:
 ## Tech stack
 
 - **Next.js 15** (App Router) + **TypeScript** — frontend and routing
-- **Tailwind CSS** — styling (dark, Jarvis-inspired theme)
+- **Tailwind CSS** — styling (dark futuristic theme:
+  deep navy, cyan glow, glass panels, hand-written CSS animations —
+  no animation libraries)
 - **localStorage** — the Phase 1 data store
 - Coming later: **Supabase** (login + Postgres), **Gemini API**
   (AI plans + chat), **Vercel** (hosting + cron reminders)

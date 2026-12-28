@@ -21,6 +21,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className="min-h-screen antialiased">
+        {/* Faint HUD grid + starfield behind the whole app */}
+        <div className="hud-backdrop" aria-hidden="true" />
         <Nav />
         <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
         <Footer />

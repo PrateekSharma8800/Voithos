@@ -62,7 +62,8 @@ export default function GoalsPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Your Goals</h1>
+      <p className="hud-label">Mission control</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Your Goals</h1>
       <p className="mt-1 text-sm text-slate-400">
         Tell {assistantName} your goal, and it breaks it into daily tasks.
       </p>
@@ -70,7 +71,7 @@ export default function GoalsPage() {
       {/* New goal form */}
       <form
         onSubmit={createGoal}
-        className="mt-8 rounded-2xl border border-white/10 bg-panel p-5"
+        className="rise-in mt-8 rounded-3xl border border-white/10 bg-panel p-6"
       >
         <h2 className="font-semibold text-glow">Create a new goal</h2>
 
@@ -80,7 +81,7 @@ export default function GoalsPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Learn React in 30 days"
-            className="mt-1 w-full rounded-xl border border-white/10 bg-ink px-4 py-2.5 text-slate-100 outline-none focus:border-glow/60"
+            className="mt-1 w-full rounded-2xl border border-white/10 bg-ink/80 px-4 py-3 text-slate-100 outline-none focus:border-glow/60"
           />
         </label>
 
@@ -92,7 +93,7 @@ export default function GoalsPage() {
               value={deadline}
               min={todayISO()}
               onChange={(e) => setDeadline(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-white/10 bg-ink px-4 py-2.5 text-slate-100 outline-none focus:border-glow/60 [color-scheme:dark]"
+              className="mt-1 w-full rounded-2xl border border-white/10 bg-ink/80 px-4 py-3 text-slate-100 outline-none focus:border-glow/60 [color-scheme:dark]"
             />
           </label>
 
@@ -101,7 +102,7 @@ export default function GoalsPage() {
             <select
               value={dailyMinutes}
               onChange={(e) => setDailyMinutes(Number(e.target.value))}
-              className="mt-1 w-full rounded-xl border border-white/10 bg-ink px-4 py-2.5 text-slate-100 outline-none focus:border-glow/60"
+              className="mt-1 w-full rounded-2xl border border-white/10 bg-ink/80 px-4 py-3 text-slate-100 outline-none focus:border-glow/60"
             >
               <option value={15}>15 minutes</option>
               <option value={30}>30 minutes</option>
@@ -117,24 +118,24 @@ export default function GoalsPage() {
 
         <button
           type="submit"
-          className="mt-5 rounded-full bg-glow px-6 py-2.5 font-semibold text-ink transition hover:brightness-110"
+          className="mt-6 rounded-full bg-glow px-7 py-3 font-semibold text-ink"
         >
           Create goal + generate plan
         </button>
       </form>
 
       {/* Goals list */}
-      <h2 className="mt-10 text-xl font-semibold">
+      <h2 className="mt-12 text-xl font-semibold">
         Active goals ({data.goals.length})
       </h2>
 
       {data.goals.length === 0 ? (
-        <p className="mt-4 rounded-2xl border border-dashed border-white/15 bg-panel p-6 text-center text-slate-300">
+        <p className="mt-4 rounded-3xl border border-dashed border-cyan-300/25 bg-panel p-8 text-center text-slate-300">
           No goals yet. Fill in the form above and your first plan will be generated.
         </p>
       ) : (
         <ul className="mt-4 space-y-4">
-          {data.goals.map((goal) => {
+          {data.goals.map((goal, i) => {
             const goalTasks = data.tasks.filter((t) => t.goalId === goal.id);
             const done = goalTasks.filter((t) => t.status === "done").length;
             const percent =
@@ -142,7 +143,7 @@ export default function GoalsPage() {
             const daysLeft = daysBetween(todayISO(), goal.deadline);
 
             return (
-              <li key={goal.id} className="rounded-2xl border border-white/10 bg-panel p-5">
+              <li key={goal.id} className="card-hover rise-in rounded-3xl border border-white/10 bg-panel p-6" style={{ animationDelay: `${i * 0.07}s` }}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 className="font-semibold text-slate-50">{goal.title}</h3>
@@ -154,16 +155,16 @@ export default function GoalsPage() {
                   </div>
                   <button
                     onClick={() => deleteGoal(goal.id)}
-                    className="shrink-0 rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300 hover:border-red-400/50 hover:text-red-300"
+                    className="shrink-0 rounded-full border border-white/10 px-3.5 py-1.5 text-xs text-slate-300 transition hover:border-red-400/60 hover:bg-red-400/10 hover:text-red-300"
                   >
                     Delete
                   </button>
                 </div>
 
                 {/* Progress bar */}
-                <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-800">
+                <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-slate-800/80">
                   <div
-                    className="h-full rounded-full bg-glow transition-all"
+                    className="progress-fill h-full rounded-full"
                     style={{ width: `${percent}%` }}
                   />
                 </div>

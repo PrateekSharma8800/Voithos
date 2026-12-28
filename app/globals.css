@@ -3,29 +3,543 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Dark background for the whole app */
+/*
+ * Voithos design system — futuristic theme.
+ * Deep navy/black space, cyan/teal glow, glass panels.
+ * Pure CSS (no libraries): every animation below is hand-written,
+ * so the UI upgrade added zero dependencies.
+ */
+
+:root {
+  --ink: #04070f;
+  --glow: #22d3ee;
+  --teal: #2dd4bf;
+  --violet: #818cf8;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background-color: #070b14;
+  background:
+    radial-gradient(1100px 520px at 50% -10%, rgba(34, 211, 238, 0.14), transparent 60%),
+    radial-gradient(800px 480px at 90% 110%, rgba(45, 212, 191, 0.08), transparent 60%),
+    radial-gradient(700px 500px at 5% 90%, rgba(129, 140, 248, 0.07), transparent 60%),
+    linear-gradient(180deg, #050913 0%, var(--ink) 55%, #03050b 100%);
+  background-attachment: fixed;
   color: #e2e8f0;
+  font-family:
+    "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0.01em;
 }
 
-/* Glowing orb on the landing page (the Jarvis touch) */
-.orb {
-  background: radial-gradient(circle at 35% 35%, #a5f3fc, #22d3ee 45%, #0e7490 75%, transparent 78%);
+/* Faint HUD grid + starfield floating behind everything */
+.hud-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(rgba(148, 233, 255, 0.5) 1px, transparent 1.4px),
+    linear-gradient(rgba(34, 211, 238, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.045) 1px, transparent 1px);
+  background-size:
+    170px 170px,
+    56px 56px,
+    56px 56px;
+  background-position:
+    24px 40px,
+    center,
+    center;
+  mask-image: radial-gradient(ellipse 90% 75% at 50% 30%, black 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 75% at 50% 30%, black 30%, transparent 100%);
+}
+
+::selection {
+  background: rgba(34, 211, 238, 0.35);
+  color: #ffffff;
+}
+
+/* Slim futuristic scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #050913;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.45), rgba(45, 212, 191, 0.3));
+  border-radius: 8px;
+  border: 2px solid #050913;
+}
+
+/* Headings get a HUD feel: tighter, brighter, faint glow */
+h1,
+h2 {
+  text-shadow: 0 0 24px rgba(34, 211, 238, 0.18);
+}
+
+/* Every page fades + rises in on load */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.page-enter {
+  animation: page-enter 0.55s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+/* Staggered card entrance (add style={{ animationDelay }} inline) */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.rise-in {
+  animation: rise-in 0.6s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+/*
+ * Glass panels: pages already use bg-panel for cards, so upgrading
+ * that one class upgrades every card in the app at once.
+ */
+.bg-panel {
+  background: linear-gradient(
+    155deg,
+    rgba(21, 38, 66, 0.72),
+    rgba(9, 17, 34, 0.78) 55%,
+    rgba(7, 24, 38, 0.82)
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   box-shadow:
-    0 0 60px 10px rgba(34, 211, 238, 0.35),
-    0 0 140px 40px rgba(34, 211, 238, 0.15);
-  animation: orb-pulse 3.5s ease-in-out infinite;
+    inset 0 1px 0 rgba(165, 243, 252, 0.08),
+    0 18px 40px -22px rgba(0, 0, 0, 0.85);
 }
 
-@keyframes orb-pulse {
+/* Cards that lift + glow on hover */
+.card-hover {
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.card-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(34, 211, 238, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(165, 243, 252, 0.12),
+    0 0 0 1px rgba(34, 211, 238, 0.12),
+    0 22px 44px -20px rgba(34, 211, 238, 0.35);
+}
+
+/* Primary buttons (bg-glow) glow like a reactor core */
+.bg-glow {
+  background-image: linear-gradient(120deg, #67e8f9, var(--glow) 45%, var(--teal));
+  box-shadow:
+    0 0 18px rgba(34, 211, 238, 0.45),
+    0 10px 28px -12px rgba(34, 211, 238, 0.65);
+  transition:
+    box-shadow 0.25s ease,
+    transform 0.2s ease,
+    filter 0.2s ease;
+}
+a.bg-glow:hover,
+button.bg-glow:hover {
+  box-shadow:
+    0 0 30px rgba(34, 211, 238, 0.75),
+    0 14px 34px -12px rgba(45, 212, 191, 0.8);
+  transform: translateY(-1px);
+}
+a.bg-glow:active,
+button.bg-glow:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Inputs: dark glass with a cyan focus ring */
+input,
+select,
+textarea {
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18), 0 0 22px rgba(34, 211, 238, 0.18);
+}
+
+/* Gradient headline text */
+.text-gradient {
+  background: linear-gradient(95deg, #a5f3fc, var(--glow) 45%, var(--teal));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.35));
+}
+
+/* Small uppercase HUD label */
+.hud-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(103, 232, 249, 0.85);
+}
+
+/* "Online" status dot */
+@keyframes status-ping {
+  0% {
+    box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.55);
+  }
+  80%,
+  100% {
+    box-shadow: 0 0 0 9px rgba(45, 212, 191, 0);
+  }
+}
+.status-dot {
+  animation: status-ping 2.2s ease-out infinite;
+}
+
+/*
+ * The orb — the assistant's face.
+ * Core breathes, two rings orbit in opposite directions,
+ * and a halo pulses behind it. Sizes come from the Orb component.
+ */
+.orb-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.orb-halo {
+  position: absolute;
+  inset: -38%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.32), transparent 65%);
+  animation: orb-halo 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes orb-halo {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+.orb-core {
+  position: relative;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 34% 30%,
+    #ecfeff 0%,
+    #a5f3fc 22%,
+    #22d3ee 52%,
+    #0e7490 78%,
+    #083344 100%
+  );
+  box-shadow:
+    inset -12px -16px 34px rgba(8, 47, 73, 0.75),
+    inset 8px 10px 24px rgba(255, 255, 255, 0.35),
+    0 0 46px 8px rgba(34, 211, 238, 0.45),
+    0 0 120px 34px rgba(34, 211, 238, 0.18);
+  animation: orb-breathe 4.2s ease-in-out infinite;
+}
+@keyframes orb-breathe {
   0%,
   100% {
     transform: scale(1);
-    opacity: 0.92;
   }
   50% {
-    transform: scale(1.06);
+    transform: scale(1.055);
+  }
+}
+/* Bright nucleus inside the core */
+.orb-core::after {
+  content: "";
+  position: absolute;
+  inset: 36%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(165, 243, 252, 0.25) 70%, transparent);
+  animation: orb-nucleus 2.6s ease-in-out infinite;
+}
+@keyframes orb-nucleus {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(0.9);
+  }
+  50% {
     opacity: 1;
+    transform: scale(1.12);
+  }
+}
+/* Orbiting HUD rings */
+.orb-ring {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.orb-ring-a {
+  inset: -16%;
+  border: 1px dashed rgba(103, 232, 249, 0.5);
+  animation: orb-spin 26s linear infinite;
+}
+.orb-ring-b {
+  inset: -30%;
+  border: 1px solid transparent;
+  border-top-color: rgba(45, 212, 191, 0.75);
+  border-bottom-color: rgba(34, 211, 238, 0.35);
+  animation: orb-spin-rev 15s linear infinite;
+}
+.orb-ring-c {
+  inset: -44%;
+  border: 1px dotted rgba(129, 140, 248, 0.35);
+  animation: orb-spin 44s linear infinite;
+}
+@keyframes orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orb-spin-rev {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* Progress ring sweeps smoothly when a task is ticked */
+.progress-ring-arc {
+  transition: stroke-dasharray 0.9s cubic-bezier(0.22, 0.9, 0.3, 1);
+  filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.8));
+}
+
+/* Streak flame flickers and glows */
+@keyframes flame-flicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(-2deg);
+  }
+  30% {
+    transform: scale(1.14) rotate(2.5deg);
+  }
+  55% {
+    transform: scale(0.96) rotate(-1deg);
+  }
+  75% {
+    transform: scale(1.1) rotate(1.5deg);
+  }
+}
+.flame {
+  display: inline-block;
+  animation: flame-flicker 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 12px rgba(251, 146, 60, 0.85));
+  transform-origin: 50% 85%;
+}
+.flame-dim {
+  display: inline-block;
+  filter: grayscale(0.85) opacity(0.55);
+}
+
+/*
+ * Celebration burst when a task is ticked:
+ * eight sparks fly out from the checkbox and fade.
+ * The dashboard renders .spark spans with --angle set inline.
+ */
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+.burst .spark {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--spark-color, #22d3ee);
+  box-shadow: 0 0 8px var(--spark-color, #22d3ee);
+  animation: spark-fly 0.85s cubic-bezier(0.17, 0.84, 0.44, 1) forwards;
+}
+@keyframes spark-fly {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-34px) scale(0.35);
+  }
+}
+/* Expanding ring flash behind the burst */
+.burst::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 2px solid rgba(103, 232, 249, 0.9);
+  animation: burst-ring 0.7s ease-out forwards;
+}
+@keyframes burst-ring {
+  from {
+    opacity: 0.95;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+/* Task row: done tasks glow softly, pending ones invite a hover */
+.task-row {
+  transition:
+    transform 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    opacity 0.3s ease;
+}
+.task-row:hover {
+  transform: translateX(4px);
+  border-color: rgba(34, 211, 238, 0.4);
+  box-shadow: 0 12px 30px -18px rgba(34, 211, 238, 0.45);
+}
+.task-done {
+  border-color: rgba(45, 212, 191, 0.35) !important;
+  box-shadow: inset 0 0 26px rgba(45, 212, 191, 0.07);
+}
+
+/* Big custom checkbox feel while keeping the native input */
+input[type="checkbox"].task-check {
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 7px;
+  border: 2px solid rgba(103, 232, 249, 0.55);
+  background: rgba(8, 25, 44, 0.85);
+  display: grid;
+  place-content: center;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.15s ease;
+}
+input[type="checkbox"].task-check::before {
+  content: "✓";
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #04222e;
+  transform: scale(0);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+input[type="checkbox"].task-check:checked {
+  background: linear-gradient(135deg, #67e8f9, #2dd4bf);
+  border-color: rgba(165, 243, 252, 0.9);
+  box-shadow: 0 0 16px rgba(45, 212, 191, 0.65);
+}
+input[type="checkbox"].task-check:checked::before {
+  transform: scale(1);
+}
+input[type="checkbox"].task-check:hover {
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.5);
+  transform: scale(1.08);
+}
+
+/* Goal progress bar: gradient fill with a travelling shine */
+.progress-fill {
+  background: linear-gradient(90deg, #0e7490, var(--glow), var(--teal));
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.55);
+  transition: width 0.9s cubic-bezier(0.22, 0.9, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+.progress-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  animation: progress-shine 2.6s ease-in-out infinite;
+}
+@keyframes progress-shine {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Mood theming on the check-in page (--mood set inline per mood) */
+.mood-glow {
+  position: absolute;
+  inset: -40px -20px auto -20px;
+  height: 340px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, var(--mood-glow, rgba(34, 211, 238, 0.2)), transparent 65%);
+  transition: background 0.8s ease;
+  pointer-events: none;
+  z-index: -1;
+}
+.mood-btn {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.25s ease,
+    background 0.35s ease,
+    border-color 0.25s ease;
+}
+.mood-btn:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+.mood-btn:active {
+  transform: scale(0.96);
+}
+
+/* "All done" banner pulses gently */
+@keyframes banner-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 18px rgba(45, 212, 191, 0.18);
+  }
+  50% {
+    box-shadow: 0 0 34px rgba(45, 212, 191, 0.4);
+  }
+}
+.banner-glow {
+  animation: banner-glow 2.8s ease-in-out infinite, rise-in 0.5s ease both;
+}
+
+/* Respect users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

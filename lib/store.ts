@@ -13,7 +13,7 @@
 
 import { AppData, DEFAULT_SETTINGS, EMPTY_DATA, Settings, uid } from "./types";
 import { addDays, todayISO } from "./dates";
-import { generateTasks } from "./plan";
+import { checkinFeedback, generateTasks } from "./plan";
 
 const STORAGE_KEY = "voithos-data-v1";
 
@@ -74,20 +74,78 @@ export function saveData(data: AppData): void {
  * Demo data — so the first time you open the app you do not see an
  * empty screen, and you can see what the dashboard looks like.
  * The "Load demo data" button on the dashboard runs this.
- * You can delete it from the Goals page before creating a real goal.
+ * It seeds three sample goals, a five-day streak, part-filled
+ * progress for today, and a few past check-ins.
+ * You can delete the goals from the Goals page before creating a real one.
  */
 export function demoData(settings: Settings = DEFAULT_SETTINGS): AppData {
   const today = todayISO();
-  const goal = {
+
+  // Three sample goals, so the dashboard looks alive in screenshots:
+  // a coding goal, a fitness goal, and a study goal.
+  const goalSpecs = [
+    { title: "Learn React", days: 20, dailyMinutes: 60 },
+    { title: "Build a morning fitness habit", days: 14, dailyMinutes: 30 },
+    { title: "Prepare for semester exams", days: 25, dailyMinutes: 90 },
+  ];
+  const goals = goalSpecs.map((spec) => ({
     id: uid(),
-    title: "Learn React",
-    deadline: addDays(today, 13), // a two-week demo goal
-    dailyMinutes: 60,
+    title: spec.title,
+    deadline: addDays(today, spec.days),
+    dailyMinutes: spec.dailyMinutes,
     status: "active" as const,
     createdAt: new Date().toISOString(),
-  };
-  const tasks = generateTasks(goal);
-  // (Tasks start as pending; tick one off to see the streak work)
+  }));
+
+  const tasks = goals.flatMap((goal) => generateTasks(goal));
+
+  // Backfill the last five days with completed tasks, so the demo
+  // opens with a real streak instead of starting from zero.
+  for (let daysAgo = 1; daysAgo <= 5; daysAgo++) {
+    for (const goal of goals) {
+      tasks.push({
+        id: uid(),
+        goalId: goal.id,
+        title: `Completed session — ${goal.title}`,
+        date: addDays(today, -daysAgo),
+        status: "done" as const,
+        estimatedMinutes: goal.dailyMinutes,
+      });
+    }
+  }
+
+  // Today: two tasks already done, the rest still pending, so the
+  // progress ring opens part-filled and ticking one more is satisfying.
+  let doneMarked = 0;
+  for (const task of tasks) {
+    if (task.date === today && doneMarked < 2) {
+      task.status = "done";
+      doneMarked++;
+    }
+  }
+  tasks.push({
+    id: uid(),
+    goalId: goals[0].id,
+    title: "Push today's code to GitHub and write a short progress note",
+    date: today,
+    status: "pending" as const,
+    estimatedMinutes: 15,
+  });
+
+  // A few past check-ins, so the check-in history is not empty either.
+  const checkins = [3, 2, 1].map((daysAgo, i) => {
+    const mood = [4, 3, 5][i];
+    return {
+      id: uid(),
+      date: addDays(today, -daysAgo),
+      completedCount: 3,
+      totalCount: 3,
+      note: ["Good focus today.", "Class ran long, still finished.", "Full energy — best day this week."][i],
+      mood,
+      feedback: checkinFeedback(3, 3, mood),
+    };
+  });
+
   // Keep the user's chosen names — loading demo data should not rename anyone.
-  return { goals: [goal], tasks, checkins: [], settings };
+  return { goals, tasks, checkins, settings };
 }

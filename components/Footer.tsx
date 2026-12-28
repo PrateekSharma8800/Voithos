@@ -12,7 +12,7 @@ export default function Footer() {
   const { data } = useAppData();
 
   return (
-    <footer className="mx-auto max-w-5xl px-4 pb-10 pt-4 text-center text-xs text-slate-500">
+    <footer className="mx-auto max-w-5xl px-4 pb-10 pt-6 text-center text-xs tracking-wide text-slate-500">
       {data.settings.assistantName} · Phase 1 (local-first) · Your data stays in your browser
     </footer>
   );

@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useState } from "react";
+import Orb from "@/components/Orb";
 import { useAppData } from "@/lib/useAppData";
 import { DEFAULT_SETTINGS } from "@/lib/types";
 import { todayISO } from "@/lib/dates";
@@ -83,7 +84,8 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-3xl font-bold">Make it yours</h1>
+      <p className="hud-label">Personalization</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Make it yours</h1>
       <p className="mt-1 text-sm text-slate-400">
         Name your assistant whatever you like, and tell it your name. It will
         use both everywhere — the nav, the dashboard greeting, the evening
@@ -92,7 +94,7 @@ export default function SettingsPage() {
 
       <form
         onSubmit={save}
-        className="mt-8 rounded-2xl border border-white/10 bg-panel p-5"
+        className="rise-in mt-8 rounded-3xl border border-white/10 bg-panel p-6"
       >
         <label className="block text-sm text-slate-300">
           Your assistant's name
@@ -103,8 +105,8 @@ export default function SettingsPage() {
               setSaved(false);
             }}
             maxLength={MAX_NAME_LENGTH}
-            placeholder="e.g. Voithos, Mehak, Jarvis…"
-            className="mt-1 w-full rounded-xl border border-white/10 bg-ink px-4 py-2.5 text-slate-100 outline-none focus:border-glow/60"
+            placeholder="e.g. Voithos, Mehak, Nova…"
+            className="mt-1 w-full rounded-2xl border border-white/10 bg-ink/80 px-4 py-3 text-slate-100 outline-none focus:border-glow/60"
           />
         </label>
 
@@ -118,19 +120,20 @@ export default function SettingsPage() {
             }}
             maxLength={MAX_NAME_LENGTH}
             placeholder="How should your assistant greet you?"
-            className="mt-1 w-full rounded-xl border border-white/10 bg-ink px-4 py-2.5 text-slate-100 outline-none focus:border-glow/60"
+            className="mt-1 w-full rounded-2xl border border-white/10 bg-ink/80 px-4 py-3 text-slate-100 outline-none focus:border-glow/60"
           />
         </label>
 
         {/* Live preview — this is how it will actually sound */}
-        <div className="mt-6 rounded-2xl border border-glow/30 bg-glow/10 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-glow">
-            Preview
-          </p>
-          <p className="mt-1 text-slate-100">
+        <div className="mt-6 flex items-center gap-5 rounded-3xl border border-cyan-300/25 bg-gradient-to-br from-cyan-400/10 to-teal-400/[0.06] p-5">
+          <Orb size={72} />
+          <div className="min-w-0">
+            <p className="hud-label">Preview</p>
+            <p className="mt-1.5 leading-relaxed text-slate-100">
             {greeting()}, {previewUser}. {previewAssistant} has {taskCount}{" "}
-            {taskCount === 1 ? "task" : "tasks"} for you today.
-          </p>
+              {taskCount === 1 ? "task" : "tasks"} for you today.
+            </p>
+          </div>
         </div>
 
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
@@ -140,17 +143,17 @@ export default function SettingsPage() {
           </p>
         )}
 
-        <div className="mt-5 flex flex-wrap gap-3">
+        <div className="mt-6 flex flex-wrap gap-3">
           <button
             type="submit"
-            className="rounded-full bg-glow px-6 py-2.5 font-semibold text-ink transition hover:brightness-110"
+            className="rounded-full bg-glow px-7 py-3 font-semibold text-ink"
           >
             Save names
           </button>
           <button
             type="button"
             onClick={reset}
-            className="rounded-full border border-white/15 px-6 py-2.5 font-semibold text-slate-100 transition hover:bg-white/5"
+            className="rounded-full border border-cyan-200/25 px-7 py-3 font-semibold text-slate-100 transition hover:border-cyan-300/50 hover:bg-cyan-400/10 hover:shadow-glow"
           >
             Reset to Voithos
           </button>

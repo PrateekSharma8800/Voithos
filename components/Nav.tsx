@@ -25,11 +25,14 @@ export default function Nav() {
   const assistantName = data.settings.assistantName;
 
   return (
-    <header className="border-b border-white/10 bg-ink/80 backdrop-blur sticky top-0 z-10">
+    <header className="sticky top-0 z-20 border-b border-cyan-300/10 bg-[#04070f]/70 shadow-[0_10px_40px_-18px_rgba(34,211,238,0.45)] backdrop-blur-xl">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
         {/* Logo: small glowing orb + name */}
-        <Link href="/" className="flex min-w-0 items-center gap-2 font-semibold tracking-wide">
-          <span className="inline-block h-3 w-3 shrink-0 rounded-full bg-glow shadow-[0_0_12px_4px_rgba(34,211,238,0.7)]" />
+        <Link href="/" className="flex min-w-0 items-center gap-2.5 font-semibold tracking-wide transition hover:[text-shadow:0_0_16px_rgba(34,211,238,0.8)]">
+          <span className="relative inline-grid h-6 w-6 shrink-0 place-items-center">
+            <span className="absolute inset-0 animate-[orb-spin_9s_linear_infinite] rounded-full border border-dashed border-cyan-300/50" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[radial-gradient(circle_at_35%_35%,#ecfeff,#22d3ee_60%,#0e7490)] shadow-[0_0_14px_4px_rgba(34,211,238,0.75)]" />
+          </span>
           <span className="truncate">{assistantName}</span>
         </Link>
 
@@ -42,8 +45,8 @@ export default function Nav() {
                 href={link.href}
                 className={`rounded-full px-2.5 py-1.5 text-sm transition sm:px-3 ${
                   active
-                    ? "bg-glow/15 text-glow"
-                    : "text-slate-300 hover:bg-white/5 hover:text-white"
+                    ? "border border-cyan-300/30 bg-cyan-400/10 text-glow shadow-[0_0_16px_rgba(34,211,238,0.35)]"
+                    : "border border-transparent text-slate-300 hover:border-white/10 hover:bg-white/5 hover:text-white"
                 }`}
               >
                 {link.label}
