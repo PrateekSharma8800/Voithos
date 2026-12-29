@@ -4,7 +4,8 @@
  * chat/page.tsx — Talk to your assistant (Phase 2 brain).
  *
  * Sends your message plus a snapshot of your goals/tasks/streak to
- * /api/chat, which calls Gemini on the server. Small actions
+ * /api/chat, which calls an AI provider on the server (Gemini first,
+ * then OpenRouter, Groq, NVIDIA as fallbacks). Small actions
  * (marking a task done) are applied right away; big changes
  * (adding a goal) always ask for your confirmation first.
  * Chat history is saved in localStorage under its own key, so the
@@ -16,6 +17,7 @@ import Orb from "@/components/Orb";
 import { useAppData } from "@/lib/useAppData";
 import { ChatAction, ChatMessage, buildContext } from "@/lib/chat";
 import { generateTasks } from "@/lib/plan";
+import { useCalendar } from "@/lib/useCalendar";
 import { uid } from "@/lib/types";
 
 const CHAT_KEY = "voithos-chat-v1";
@@ -32,6 +34,7 @@ function loadHistory(): ChatMessage[] {
 
 export default function ChatPage() {
   const { data, update, loaded } = useAppData();
+  const calendar = useCalendar();
   const { assistantName, userName } = data.settings;
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -61,8 +64,8 @@ export default function ChatPage() {
     });
   }
 
-  function note(text: string): ChatMessage {
-    return { id: uid(), role: "assistant", text, at: new Date().toISOString() };
+  function note(text: string, provider?: string): ChatMessage {
+    return { id: uid(), role: "assistant", text, at: new Date().toISOString(), provider };
   }
 
   async function send() {
@@ -80,13 +83,18 @@ export default function ChatPage() {
         body: JSON.stringify({
           message: text,
           history: messages.slice(-12).map((m) => ({ role: m.role, text: m.text })),
-          context: buildContext(data),
+          context: buildContext(data, calendar.events, calendar.status === "connected"),
         }),
       });
       const result = await res.json();
       const reply: string = result.reply ?? "Something went wrong. Please try again.";
       const actions: ChatAction[] = Array.isArray(result.actions) ? result.actions : [];
-      const notes: ChatMessage[] = [note(reply)];
+      // Only label the brain when a fallback provider answered.
+      const provider =
+        typeof result.provider === "string" && result.provider !== "Gemini"
+          ? result.provider
+          : undefined;
+      const notes: ChatMessage[] = [note(reply, provider)];
 
       for (const action of actions) {
         if (action.type === "mark_task_done") {
@@ -162,7 +170,7 @@ export default function ChatPage() {
       {/* Brain status */}
       {configured === false && (
         <div className="mt-5 rounded-3xl border border-amber-300/25 bg-amber-400/10 p-4 text-sm text-amber-100">
-          <strong>Demo mode:</strong> my brain is not connected yet. Add{" "}
+          <strong>Demo mode:</strong> my brain is not connected yet. Add an AI key such as{" "}
           <code className="rounded bg-black/30 px-1">GEMINI_API_KEY</code> to{" "}
           <code className="rounded bg-black/30 px-1">.env.local</code> and restart the server to
           chat for real — steps are in the README. Until then I can only summarise your progress.
@@ -186,6 +194,9 @@ export default function ChatPage() {
             }`}
           >
             {m.text}
+            {m.provider && (
+              <span className="mt-2 block text-[11px] text-slate-500">via {m.provider}</span>
+            )}
           </div>
         ))}
         {sending && (

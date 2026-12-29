@@ -3,13 +3,15 @@
  *
  * The browser sends a small snapshot of the user's world (goals,
  * today's tasks, streak, recent check-ins, chosen names) to the
- * server route, which asks Gemini and returns a reply plus optional
+ * server route, which asks an AI provider (Gemini first, then
+ * OpenRouter, Groq, NVIDIA as fallbacks) and returns a reply plus optional
  * structured actions. Actions are deliberately tiny and safe:
  *   - mark_task_done: small change, applied immediately
  *   - add_goal:       big change, only after the user confirms
  */
 
 import { AppData } from "./types";
+import type { CalendarEvent } from "./calendar";
 import { addDays, todayISO } from "./dates";
 
 export interface ChatMessage {
@@ -17,6 +19,8 @@ export interface ChatMessage {
   role: "user" | "assistant";
   text: string;
   at: string;
+  /** Which AI provider answered (only set when it was not Gemini). */
+  provider?: string;
 }
 
 export type ChatAction =
@@ -31,6 +35,13 @@ export interface ChatContext {
   goals: { id: string; title: string; deadline: string; dailyMinutes: number; status: string }[];
   todaysTasks: { id: string; title: string; status: string; estimatedMinutes: number; goalTitle: string }[];
   recentCheckins: { date: string; completedCount: number; totalCount: number; mood: number; note: string }[];
+  /** Today's Google Calendar events, when connected (Phase 3b). */
+  calendar: {
+    connected: boolean;
+    events: { title: string; start: string; end: string; allDay: boolean }[];
+  };
+  /** Yesterday's check-in, for the morning briefing. Null if none. */
+  yesterdayCheckin: { completedCount: number; totalCount: number; mood: number; note: string } | null;
 }
 
 /** Streak: consecutive days (ending today or yesterday) with a done task or check-in. */
@@ -48,7 +59,11 @@ export function calcStreak(data: AppData): number {
 }
 
 /** Build the context snapshot the client sends with every message. */
-export function buildContext(data: AppData): ChatContext {
+export function buildContext(
+  data: AppData,
+  calendarEvents: CalendarEvent[] = [],
+  calendarConnected = false
+): ChatContext {
   const today = todayISO();
   const goalTitle = new Map(data.goals.map((g) => [g.id, g.title]));
   return {
@@ -68,6 +83,21 @@ export function buildContext(data: AppData): ChatContext {
         estimatedMinutes: t.estimatedMinutes,
         goalTitle: goalTitle.get(t.goalId) ?? "",
       })),
+    calendar: {
+      connected: calendarConnected,
+      events: calendarEvents.slice(0, 20).map((e) => ({
+        title: e.title,
+        start: e.start,
+        end: e.end,
+        allDay: e.allDay,
+      })),
+    },
+    yesterdayCheckin: (() => {
+      const y = data.checkins.find((c) => c.date === addDays(today, -1));
+      return y
+        ? { completedCount: y.completedCount, totalCount: y.totalCount, mood: y.mood, note: y.note }
+        : null;
+    })(),
     recentCheckins: [...data.checkins]
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, 5)
@@ -82,7 +112,7 @@ export function buildContext(data: AppData): ChatContext {
 }
 
 /**
- * Offline demo reply — used when no GEMINI_API_KEY is set, so the
+ * Offline demo reply — used when no provider key is set, so the
  * chat page can still be tested. It only summarises the context it
  * was given; it never pretends to be the real AI brain.
  */
@@ -97,9 +127,21 @@ export function demoReply(ctx: ChatContext): string {
       : `Today: ${done}/${total} tasks done. Your streak is ${ctx.streak} day${ctx.streak === 1 ? "" : "s"}.`,
   ];
   if (pending.length > 0) lines.push(`Next up: ${pending[0].title}.`);
+  if (ctx.calendar.connected) {
+    lines.push(
+      ctx.calendar.events.length === 0
+        ? "Calendar: nothing scheduled today."
+        : `Calendar today: ${ctx.calendar.events.map((e) => e.title).join(", ")}.`
+    );
+  }
+  if (ctx.yesterdayCheckin) {
+    lines.push(
+      `Yesterday you finished ${ctx.yesterdayCheckin.completedCount}/${ctx.yesterdayCheckin.totalCount} tasks (mood ${ctx.yesterdayCheckin.mood}/5).`
+    );
+  }
   if (ctx.goals.length > 0) {
     lines.push(`Active goals: ${ctx.goals.map((g) => g.title).join(", ")}.`);
   }
-  lines.push("Connect GEMINI_API_KEY (see the README) and I will answer for real.");
+  lines.push("Connect an AI key such as GEMINI_API_KEY (see the README) and I will answer for real.");
   return lines.join("\n");
 }
