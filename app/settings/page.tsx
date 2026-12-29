@@ -14,6 +14,8 @@ import Orb from "@/components/Orb";
 import { useAppData } from "@/lib/useAppData";
 import { DEFAULT_SETTINGS } from "@/lib/types";
 import { todayISO } from "@/lib/dates";
+import { useCalendar } from "@/lib/useCalendar";
+import { useAuth } from "@/lib/useAuth";
 
 const MAX_NAME_LENGTH = 30;
 
@@ -26,17 +28,24 @@ function greeting(): string {
 
 export default function SettingsPage() {
   const { data, update, loaded } = useAppData();
+  const calendar = useCalendar();
+  const { user, cloudConfigured } = useAuth();
 
   // Form state — filled from the saved settings once they load.
   const [assistantName, setAssistantName] = useState("");
   const [userName, setUserName] = useState("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [reminderSaved, setReminderSaved] = useState(false);
+  const [reminderEnabled, setReminderEnabled] = useState(false);
+  const [reminderTime, setReminderTime] = useState(DEFAULT_SETTINGS.reminderTime);
 
   useEffect(() => {
     if (loaded) {
       setAssistantName(data.settings.assistantName);
       setUserName(data.settings.userName);
+      setReminderEnabled(data.settings.reminderEnabled);
+      setReminderTime(data.settings.reminderTime);
     }
     // Only run when loading finishes — not on every data change,
     // or typing in the form would keep getting overwritten.
@@ -67,7 +76,7 @@ export default function SettingsPage() {
     setError("");
     update((d) => ({
       ...d,
-      settings: { assistantName: cleanAssistant, userName: cleanUser },
+      settings: { ...d.settings, assistantName: cleanAssistant, userName: cleanUser },
     }));
     setSaved(true);
   }
@@ -76,8 +85,18 @@ export default function SettingsPage() {
     setAssistantName(DEFAULT_SETTINGS.assistantName);
     setUserName(DEFAULT_SETTINGS.userName);
     setError("");
-    update((d) => ({ ...d, settings: { ...DEFAULT_SETTINGS } }));
+    update((d) => ({ ...d, settings: { ...d.settings, assistantName: DEFAULT_SETTINGS.assistantName, userName: DEFAULT_SETTINGS.userName } }));
     setSaved(true);
+  }
+
+  function saveReminders(e: React.FormEvent) {
+    e.preventDefault();
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_SETTINGS.timezone;
+    update((d) => ({
+      ...d,
+      settings: { ...d.settings, reminderEnabled, reminderTime, timezone },
+    }));
+    setReminderSaved(true);
   }
 
   if (!loaded) return <p className="text-slate-400">Loading…</p>;
@@ -159,6 +178,99 @@ export default function SettingsPage() {
           </button>
         </div>
       </form>
+
+
+      {/* Morning reminder email (Phase 3b) */}
+      <form
+        onSubmit={saveReminders}
+        className="rise-in mt-6 rounded-3xl border border-white/10 bg-panel p-6"
+      >
+        <p className="hud-label">Reminders</p>
+        <h2 className="mt-2 text-xl font-semibold">Morning briefing email</h2>
+        <p className="mt-1 text-sm leading-relaxed text-slate-400">
+          One short email each morning with today&apos;s tasks and your streak.
+          {cloudConfigured
+            ? user
+              ? " It will be sent to your account email."
+              : " Log in first — the email goes to your account address."
+            : " This needs cloud sync set up (see the README, Phase 3)."}
+        </p>
+        <label className="mt-5 flex cursor-pointer items-center gap-3 text-sm text-slate-200">
+          <input
+            type="checkbox"
+            checked={reminderEnabled}
+            onChange={(e) => {
+              setReminderEnabled(e.target.checked);
+              setReminderSaved(false);
+            }}
+            className="task-check h-6 w-6 cursor-pointer"
+          />
+          Email me my morning briefing
+        </label>
+        <label className="mt-4 block text-sm text-slate-300">
+          At what time?
+          <input
+            type="time"
+            value={reminderTime}
+            onChange={(e) => {
+              setReminderTime(e.target.value);
+              setReminderSaved(false);
+            }}
+            className="mt-1 block rounded-2xl border border-white/10 bg-ink/80 px-4 py-3 text-slate-100 outline-none [color-scheme:dark] focus:border-glow/60"
+          />
+        </label>
+        <p className="mt-2 text-xs text-slate-500">
+          Your timezone ({data.settings.timezone}) is saved with this setting.
+          Honest note: the email itself starts once Voithos is deployed live
+          with its cron job — until then this setting is saved and ready.
+        </p>
+        {reminderSaved && (
+          <p className="mt-3 text-sm text-glow">
+            Saved ✓ — {reminderEnabled ? `briefing at ${reminderTime}` : "reminders off"}.
+          </p>
+        )}
+        <button
+          type="submit"
+          className="mt-5 rounded-full bg-glow px-7 py-3 font-semibold text-ink"
+        >
+          Save reminders
+        </button>
+      </form>
+
+      {/* Google Calendar (Phase 3b) */}
+      <section className="rise-in mt-6 rounded-3xl border border-white/10 bg-panel p-6">
+        <p className="hud-label">Calendar</p>
+        <h2 className="mt-2 text-xl font-semibold">Google Calendar</h2>
+        <p className="mt-1 text-sm leading-relaxed text-slate-400">
+          Connect your calendar (read-only) and today&apos;s events appear in
+          your morning briefing and in chat. Events are read live and never
+          stored. Google&apos;s connection lasts about an hour, so you may be
+          asked to reconnect — one tap.
+        </p>
+        <p className="mt-4 text-sm text-slate-300">
+          {calendar.status === "loading" && "Checking…"}
+          {calendar.status === "connected" &&
+            `Connected ✓ — ${calendar.events.length} event${calendar.events.length === 1 ? "" : "s"} today.`}
+          {calendar.status === "not-configured" &&
+            "Calendar needs cloud sync set up first (see the README, Phase 3)."}
+          {calendar.status === "not-connected" && "Not connected yet."}
+          {calendar.status === "expired" && "Connection expired — reconnect to see today's events."}
+          {calendar.status === "error" && "Could not reach Google Calendar just now."}
+        </p>
+        {(calendar.status === "not-connected" ||
+          calendar.status === "expired" ||
+          calendar.status === "error") && (
+          <button
+            onClick={calendar.connect}
+            className="mt-4 rounded-full border border-cyan-300/40 bg-cyan-400/15 px-5 py-2.5 font-medium text-cyan-100 transition hover:bg-cyan-400/25"
+          >
+            {calendar.status === "expired" ? "Reconnect Google Calendar" : "Connect Google Calendar"}
+          </button>
+        )}
+        {calendar.connectError && (
+          <p className="mt-3 text-sm text-rose-300">{calendar.connectError}</p>
+        )}
+      </section>
 
       <p className="mt-6 text-xs text-slate-500">
         Voithos remains the name of the product — the assistant inside it is

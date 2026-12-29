@@ -15,6 +15,8 @@ import Orb from "@/components/Orb";
 import { useAppData } from "@/lib/useAppData";
 import { addDays, prettyDate, todayISO } from "@/lib/dates";
 import { demoData } from "@/lib/store";
+import { useCalendar } from "@/lib/useCalendar";
+import { formatEventTime } from "@/lib/calendar";
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -45,6 +47,7 @@ const SPARK_COLORS = ["#22d3ee", "#2dd4bf", "#a5f3fc", "#fbbf24"];
 
 export default function DashboardPage() {
   const { data, update, loaded } = useAppData();
+  const calendar = useCalendar();
   const { assistantName, userName } = data.settings;
   const today = todayISO();
 
@@ -82,6 +85,8 @@ export default function DashboardPage() {
   );
 
   const activeGoals = data.goals.filter((g) => g.status === "active");
+  const yesterdayCheckin = data.checkins.find((c) => c.date === addDays(today, -1));
+  const nextTask = todaysTasks.find((t) => t.status !== "done");
 
   function toggleTask(id: string) {
     const task = data.tasks.find((t) => t.id === id);
@@ -141,6 +146,82 @@ export default function DashboardPage() {
           </p>
         </div>
       </div>
+
+
+      {/* Morning briefing (Phase 3b): the day in one card */}
+      <section
+        className="card-hover rise-in mt-8 rounded-3xl border border-cyan-300/20 bg-gradient-to-br from-cyan-400/10 to-teal-400/[0.05] p-5"
+        style={{ animationDelay: "0.03s" }}
+      >
+        <p className="hud-label">☀ Morning briefing</p>
+        <div className="mt-3 grid gap-4 text-sm leading-relaxed text-slate-200 sm:grid-cols-2">
+          <div>
+            <p>
+              {todaysTasks.length === 0
+                ? "No tasks scheduled for today."
+                : percent === 100
+                  ? "All of today's tasks are done. 🎉"
+                  : `${todaysTasks.length - doneToday} of ${todaysTasks.length} tasks left today.`}
+              {nextTask && percent !== 100 ? ` Next up: ${nextTask.title}.` : ""}
+            </p>
+            <p className="mt-1.5 text-slate-400">
+              {streak > 0
+                ? `You are on a ${streak}-day streak. Keep it burning.`
+                : "No streak yet — one ticked task lights the flame."}
+            </p>
+            {yesterdayCheckin && (
+              <p className="mt-1.5 text-slate-400">
+                Yesterday: {yesterdayCheckin.completedCount}/{yesterdayCheckin.totalCount} tasks
+                done, mood {yesterdayCheckin.mood}/5.
+              </p>
+            )}
+          </div>
+          <div>
+            <p className="hud-label">Calendar</p>
+            {calendar.status === "loading" ? (
+              <p className="mt-1.5 text-slate-400">Checking your calendar…</p>
+            ) : calendar.status === "connected" ? (
+              calendar.events.length === 0 ? (
+                <p className="mt-1.5 text-slate-400">Nothing on your calendar today.</p>
+              ) : (
+                <ul className="mt-1.5 space-y-1.5">
+                  {calendar.events.map((event) => (
+                    <li key={event.id} className="flex gap-2.5">
+                      <span className="shrink-0 font-medium text-cyan-200">
+                        {formatEventTime(event)}
+                      </span>
+                      <span className="min-w-0 truncate">{event.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              )
+            ) : calendar.status === "not-configured" ? (
+              <p className="mt-1.5 text-slate-400">
+                Calendar needs cloud sync set up first (see the README, Phase 3).
+              </p>
+            ) : (
+              <div className="mt-1.5">
+                <p className="text-slate-400">
+                  {calendar.status === "expired"
+                    ? "Your calendar connection expired — reconnect to see today's events."
+                    : calendar.status === "error"
+                      ? "Could not reach Google Calendar just now."
+                      : "Connect Google Calendar and your day shows up here."}
+                </p>
+                <button
+                  onClick={calendar.connect}
+                  className="mt-2.5 rounded-full border border-cyan-300/40 bg-cyan-400/15 px-4 py-1.5 text-sm font-medium text-cyan-100 transition hover:bg-cyan-400/25"
+                >
+                  {calendar.status === "expired" ? "Reconnect calendar" : "Connect Google Calendar"}
+                </button>
+                {calendar.connectError && (
+                  <p className="mt-2 text-rose-300">{calendar.connectError}</p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* Top 3 cards: progress, streak, active goals */}
       <div className="mt-9 grid gap-4 sm:grid-cols-3">
