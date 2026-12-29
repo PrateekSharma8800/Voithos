@@ -10,6 +10,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAppData } from "@/lib/useAppData";
+import { useAuth } from "@/lib/useAuth";
 
 const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
@@ -22,6 +23,8 @@ const LINKS = [
 export default function Nav() {
   const pathname = usePathname();
   const { data } = useAppData();
+  const { user, authLoaded, signOut, cloudConfigured } = useAuth();
+  const avatarUrl = (user?.user_metadata?.avatar_url as string | undefined) ?? null;
   // The brand is the name YOU gave your assistant (default: Voithos).
   const assistantName = data.settings.assistantName;
 
@@ -54,6 +57,46 @@ export default function Nav() {
               </Link>
             );
           })}
+
+          {/* Phase 3: login state. Hidden entirely in local mode. */}
+          {cloudConfigured && authLoaded &&
+            (user ? (
+              <span className="ml-1 flex items-center gap-2">
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={avatarUrl}
+                    alt=""
+                    className="h-6 w-6 rounded-full border border-cyan-300/40"
+                    title={user.email ?? undefined}
+                  />
+                ) : (
+                  <span
+                    className="hidden max-w-[9rem] truncate text-xs text-slate-400 sm:block"
+                    title={user.email ?? undefined}
+                  >
+                    {user.email}
+                  </span>
+                )}
+                <button
+                  onClick={signOut}
+                  className="rounded-full border border-white/10 px-2.5 py-1.5 text-sm text-slate-300 transition hover:bg-white/5 hover:text-white sm:px-3"
+                >
+                  Log out
+                </button>
+              </span>
+            ) : (
+              <Link
+                href="/login"
+                className={`ml-1 rounded-full px-2.5 py-1.5 text-sm transition sm:px-3 ${
+                  pathname === "/login"
+                    ? "border border-cyan-300/30 bg-cyan-400/10 text-glow"
+                    : "border border-cyan-300/25 text-cyan-100 hover:bg-cyan-400/10"
+                }`}
+              >
+                Log in
+              </Link>
+            ))}
         </nav>
       </div>
     </header>

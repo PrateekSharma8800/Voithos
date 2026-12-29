@@ -37,6 +37,15 @@ function cleanSettings(raw: unknown): Settings {
   return {
     assistantName: clean(s.assistantName, DEFAULT_SETTINGS.assistantName),
     userName: clean(s.userName, DEFAULT_SETTINGS.userName),
+    reminderEnabled: s.reminderEnabled === true,
+    reminderTime:
+      typeof s.reminderTime === "string" && /^\d{2}:\d{2}$/.test(s.reminderTime)
+        ? s.reminderTime
+        : DEFAULT_SETTINGS.reminderTime,
+    timezone:
+      typeof s.timezone === "string" && s.timezone.trim()
+        ? s.timezone.trim().slice(0, 60)
+        : DEFAULT_SETTINGS.timezone,
   };
 }
 
