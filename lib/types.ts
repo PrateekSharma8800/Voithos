@@ -57,12 +57,21 @@ export interface Checkin {
 export interface Settings {
   assistantName: string;
   userName: string;
+  /** Morning reminder email on/off (Phase 3b). */
+  reminderEnabled: boolean;
+  /** Local time for the reminder, "HH:MM" (24-hour). */
+  reminderTime: string;
+  /** IANA timezone the reminder time is in, e.g. "Asia/Kolkata". */
+  timezone: string;
 }
 
 /** Defaults used on first run, and for old saved data without settings. */
 export const DEFAULT_SETTINGS: Settings = {
   assistantName: "Voithos",
   userName: "Prateek",
+  reminderEnabled: false,
+  reminderTime: "08:00",
+  timezone: "Asia/Kolkata",
 };
 
 /** All app data in one object — this is what gets saved to localStorage. */
