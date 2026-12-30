@@ -29,7 +29,11 @@ export function getSupabase(): SupabaseClient | null {
         flowType: "pkce",
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true,
+        // The auth callback page exchanges the login code itself.
+        // Letting the client also auto-exchange it caused a double
+        // exchange: the second attempt failed with a PKCE error
+        // even though the user was already logged in.
+        detectSessionInUrl: false,
       },
     });
   }

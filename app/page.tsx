@@ -29,21 +29,23 @@ export default function HomePage() {
     },
     {
       icon: "◉",
-      title: "Track every day",
-      text: "Today's tasks, a progress ring, and your streak on one dashboard. Tick tasks off and watch your progress grow.",
+      title: "Talk to it",
+      text: `Ask ${assistantName} how your progress looks, tell it a task is done, or add a goal by just saying it — in English or Hinglish, it replies in your language.`,
     },
     {
       icon: "☾",
-      title: "Check in each evening",
-      text: `How did the day go, and how was your mood? ${assistantName} reviews it and shapes tomorrow's plan around it.`,
+      title: "Start with a briefing",
+      text: "Your morning briefing brings today's tasks, your streak, yesterday's check-in, and your Google Calendar together in one place.",
     },
   ];
 
   const phases = [
     { label: "Phase 1 · Memory", state: "Live now" },
-    { label: "Phase 2 · Brain", state: "Next" },
-    { label: "Phase 3 · Senses", state: "Planned" },
-    { label: "Phase 4 · Voice", state: "Planned" },
+    { label: "Phase 2 · Brain", state: "Live now" },
+    { label: "Phase 3 · Senses", state: "Live now" },
+    { label: "Phase 4 · Voice", state: "Next" },
+    { label: "Phase 5 · Desktop companion", state: "Planned" },
+    { label: "Phase 6 · Mobile app", state: "Planned" },
   ];
 
   return (
@@ -59,7 +61,7 @@ export default function HomePage() {
         style={{ animationDelay: "0.1s" }}
       >
         <span className="status-dot h-2 w-2 rounded-full bg-teal-300" />
-        {assistantName} is online · Phase 1
+        {assistantName} is online · Phase 3
       </p>
 
       <h1
@@ -119,9 +121,9 @@ export default function HomePage() {
         ))}
       </div>
 
-      {/* The four-phase roadmap as a HUD strip */}
+      {/* The roadmap as a HUD strip */}
       <div
-        className="rise-in mt-6 grid w-full grid-cols-2 gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/10 text-left lg:grid-cols-4"
+        className="rise-in mt-6 grid w-full grid-cols-2 gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/10 text-left lg:grid-cols-3"
         style={{ animationDelay: "0.72s" }}
       >
         {phases.map((phase) => (
@@ -133,8 +135,10 @@ export default function HomePage() {
       </div>
 
       <p className="mt-10 max-w-lg text-xs leading-relaxed text-slate-500">
-        Phase 1 is local-first: no login, no API keys — your data is saved in
-        your browser. Chat, calendar, and voice arrive in the next phases.
+        Log in with Google or a magic link and your goals, tasks, and
+        check-ins sync to your account across devices. Prefer not to? It
+        still works fully in local mode, saved in your browser. Voice is
+        next.
       </p>
     </div>
   );
