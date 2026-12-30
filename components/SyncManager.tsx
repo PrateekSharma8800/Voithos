@@ -23,6 +23,27 @@ export default function SyncManager() {
   const [migration, setMigration] = useState<{ userId: string; local: AppData } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const readyForUser = useRef<string | null>(null); // user id whose cloud state is loaded
+  const attemptedForUser = useRef<string | null>(null); // user id whose cloud load already ran
+  const dismissedNotices = useRef<Set<string>>(new Set());
+
+  // Show a notice at most once per browser session: dismissing it
+  // must not bring it back on the next token refresh or re-render.
+  function showNotice(text: string) {
+    const key = `voithos-notice-dismissed:${text}`;
+    if (dismissedNotices.current.has(key)) return;
+    try {
+      if (window.sessionStorage.getItem(key)) return;
+    } catch { /* storage unavailable */ }
+    setNotice(text);
+  }
+  function dismissNotice() {
+    if (notice) {
+      const key = `voithos-notice-dismissed:${notice}`;
+      dismissedNotices.current.add(key);
+      try { window.sessionStorage.setItem(key, "1"); } catch { /* ignore */ }
+    }
+    setNotice(null);
+  }
   const applyingCloud = useRef(false);
   const pushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -30,16 +51,27 @@ export default function SyncManager() {
   useEffect(() => {
     if (!user) {
       readyForUser.current = null;
+      attemptedForUser.current = null;
       setMigration(null);
       return;
     }
-    if (readyForUser.current === user.id) return;
+    // Load once per user. The user object changes identity on token
+    // refresh; without this guard a failed load retried forever and
+    // its banner kept coming back after being dismissed.
+    if (readyForUser.current === user.id || attemptedForUser.current === user.id) return;
+    attemptedForUser.current = user.id;
     let cancelled = false;
     (async () => {
-      const cloud = await loadCloudData(user.id);
+      // A load right after login can race the session settling;
+      // retry a couple of times before calling it a failure.
+      let cloud = await loadCloudData(user.id);
+      for (let attempt = 0; cloud === null && attempt < 2 && !cancelled; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        cloud = await loadCloudData(user.id);
+      }
       if (cancelled) return;
       if (cloud === null) {
-        setNotice("Cloud sync could not load your data. You are in local mode for now — nothing was changed.");
+        showNotice("Cloud sync could not load your data. You are in local mode for now — nothing was changed.");
         return;
       }
       const local = loadData();
@@ -70,7 +102,7 @@ export default function SyncManager() {
       if (pushTimer.current) clearTimeout(pushTimer.current);
       pushTimer.current = setTimeout(() => {
         pushCloudData(user.id, loadData(), user.email).then((ok) => {
-          if (!ok) setNotice("Cloud save failed — your data is safe on this device and will retry on the next change.");
+          if (!ok) showNotice("Cloud save failed — your data is safe on this device and will retry on the next change.");
         });
       }, 1200);
     };
@@ -83,7 +115,7 @@ export default function SyncManager() {
     const ok = await pushCloudData(migration.userId, migration.local, user?.email);
     readyForUser.current = migration.userId;
     setMigration(null);
-    setNotice(ok ? "Your data is now synced to your account." : "Upload failed — your data is still safe on this device.");
+    showNotice(ok ? "Your data is now synced to your account." : "Upload failed — your data is still safe on this device.");
   }
 
   function declineMigration() {
@@ -95,7 +127,7 @@ export default function SyncManager() {
     applyingCloud.current = false;
     readyForUser.current = migration.userId;
     setMigration(null);
-    setNotice("Started fresh in the cloud. Your old local data is kept as a backup in this browser.");
+    showNotice("Started fresh in the cloud. Your old local data is kept as a backup in this browser.");
   }
 
   if (!migration && !notice) return null;
@@ -127,7 +159,7 @@ export default function SyncManager() {
           <>
             <p className="min-w-0 flex-1">{notice}</p>
             <button
-              onClick={() => setNotice(null)}
+              onClick={dismissNotice}
               className="rounded-full border border-white/15 px-3 py-1 text-slate-300 transition hover:bg-white/5"
             >
               OK

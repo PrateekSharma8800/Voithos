@@ -6,46 +6,115 @@
  * Supabase redirects here with a one-time code in the URL. We swap
  * it for a session, then send the user to the dashboard, where
  * SyncManager loads (or migrates) their data.
+ *
+ * Robustness notes:
+ * - The code can only be exchanged once. React may run effects
+ *   twice in development, and the Supabase client used to also
+ *   auto-exchange codes from the URL — either way, a second
+ *   exchange fails with a PKCE error even though login worked.
+ *   So: check for an existing session first, exchange at most
+ *   once, and if the exchange errors but a session exists, treat
+ *   it as success.
+ * - Raw auth errors are never shown. A magic link opened in a
+ *   different browser than the one that requested it cannot be
+ *   completed (the PKCE verifier lives in the first browser), so
+ *   that case gets a plain explanation and a way back to login.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Orb from "@/components/Orb";
 import { getSupabase } from "@/lib/supabase";
 import { saveProviderToken } from "@/lib/calendar";
 
+/** Remove leftover PKCE verifier entries so a stale one cannot poison the next login. */
+function clearStaleVerifier() {
+  try {
+    for (let i = window.localStorage.length - 1; i >= 0; i--) {
+      const key = window.localStorage.key(i);
+      if (key && key.includes("code-verifier")) {
+        window.localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Storage unavailable (private mode etc.) — nothing to clean.
+  }
+}
+
 export default function AuthCallbackPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const started = useRef(false);
 
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+
     const supabase = getSupabase();
     if (!supabase) {
       router.replace("/login");
       return;
     }
-    const code = new URLSearchParams(window.location.search).get("code");
+
     (async () => {
+      // Already logged in (e.g. this page reloaded, or the code was
+      // exchanged a moment ago)? Go straight to the dashboard.
+      const { data: existing } = await supabase.auth.getSession();
+      if (existing.session) {
+        saveProviderToken(existing.session.provider_token);
+        router.replace("/dashboard");
+        return;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+
       if (code) {
         const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-        if (error) {
-          setError(error.message);
+        if (!error && data.session) {
+          // Google Calendar (Phase 3b): keep the short-lived Google
+          // token for this tab session so the dashboard can read
+          // today's events. It is never saved to the database.
+          saveProviderToken(data.session.provider_token);
+          router.replace("/dashboard");
           return;
         }
-        // Google Calendar (Phase 3b): keep the short-lived Google
-        // token for this tab session so the dashboard can read
-        // today's events. It is never saved to the database.
-        saveProviderToken(data.session?.provider_token);
-      } else {
-        // Magic links can also arrive with tokens in the URL hash,
-        // which the client picks up automatically; just confirm a session.
-        const { data } = await supabase.auth.getSession();
-        if (!data.session) {
-          setError("No login session found. Please try logging in again.");
+        // The exchange failed — but a session may still exist (the
+        // code was already used by an earlier attempt that worked).
+        const { data: after } = await supabase.auth.getSession();
+        if (after.session) {
+          saveProviderToken(after.session.provider_token);
+          router.replace("/dashboard");
+          return;
+        }
+        // Genuinely stuck: most likely the link was opened in a
+        // different browser than the one that asked for it.
+        clearStaleVerifier();
+        setError(
+          "This login link could not be completed in this browser. " +
+            "If you opened it from your email app, try copying the link into the browser where you asked for it — " +
+            "or just request a fresh link below."
+        );
+        return;
+      }
+
+      // Older magic links can arrive with tokens in the URL hash.
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const accessToken = hash.get("access_token");
+      const refreshToken = hash.get("refresh_token");
+      if (accessToken && refreshToken) {
+        const { data, error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (!error && data.session) {
+          router.replace("/dashboard");
           return;
         }
       }
-      router.replace("/dashboard");
+
+      clearStaleVerifier();
+      setError("No login session found. Please try logging in again.");
     })();
   }, [router]);
 
